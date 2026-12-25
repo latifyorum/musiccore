@@ -102,7 +102,48 @@ const Studio = (() => {
       updateStars();
     }
   }
-  function init({language,change,step,play,download,stars,pad=false,loop=true}) {
+  function settingHelp(id, [turkish, english]) {
+    const label = find("#" + id)?.closest("label");
+    if (!label) return;
+    const caption = document.createElement("span");
+    caption.className = "setting-caption";
+    const text = [...label.childNodes].find(node => node.nodeType === 3 && node.textContent.trim());
+    const title = text || label.querySelector(":scope > span");
+    title.before(caption);
+    caption.append(title);
+    const tip = document.createElement("span");
+    tip.id = "setting-help-" + id;
+    tip.className = "setting-tooltip";
+    tip.setAttribute("role", "tooltip");
+    tip.textContent = turkish;
+    tip.dataset.en = english;
+    tip.hidden = true;
+    document.body.append(tip);
+    const info = document.createElement("span");
+    info.className = "setting-info";
+    info.tabIndex = 0;
+    info.textContent = "ⓘ";
+    info.setAttribute("aria-describedby", tip.id);
+    caption.append(info);
+    const show = () => {
+      tip.hidden = false;
+      const anchor = info.getBoundingClientRect();
+      const left = Math.max(8, Math.min(anchor.left, innerWidth - tip.offsetWidth - 8));
+      const top = anchor.bottom + 6 + tip.offsetHeight <= innerHeight
+        ? anchor.bottom + 6 : Math.max(8, anchor.top - tip.offsetHeight - 6);
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    };
+    info.addEventListener("pointerenter", show);
+    info.addEventListener("pointerleave", () => { if (document.activeElement !== info) tip.hidden = true; });
+    info.addEventListener("focus", show);
+    info.addEventListener("blur", () => { tip.hidden = true; });
+    info.addEventListener("click", event => event.preventDefault());
+    info.addEventListener("keydown", event => { if (event.key === "Escape") tip.hidden = true; });
+    addEventListener("scroll", () => { tip.hidden = true; }, true);
+    addEventListener("resize", () => { tip.hidden = true; });
+  }
+  function init({language,change,step,play,download,stars,help={},pad=false,loop=true}) {
     onLanguage=change;
     lang=language==="en"?"en":"tr";
     try { lang=localStorage.getItem("musiccore.lang")||lang; } catch {}
@@ -158,6 +199,11 @@ const Studio = (() => {
       };
       find("#starred-midi").onclick = downloadStars;
     }
+    const transportHelp = {
+      loop:["Önizlemeyi bitince baştan çalar.", "Restarts the preview when it ends."],
+      pad:["Önizlemeye piyano ile akor eşliği ekler.", "Adds piano chord accompaniment to the preview."],
+    };
+    Object.entries({...help,...transportHelp}).forEach(([id, text]) => settingHelp(id, text));
     document.querySelectorAll("[data-icon]").forEach(e=>e.prepend(icon(e.dataset.icon)));
     translate();
   }

@@ -99,6 +99,15 @@ h2 {font-weight:600;font-size:21px;letter-spacing:-.5px}
 #star-midi {font-size:1.2em;min-width:36px;justify-content:center}
 #star-midi[aria-pressed="true"] {color:var(--amber)}
 .starred-variation {box-shadow:inset 3px 0 var(--amber)}
+.setting-caption {display:inline;min-width:0}
+.setting-info {display:inline-block;margin-inline-start:.35em;color:var(--ink);cursor:help;line-height:1}
+.setting-info:focus-visible {outline:1px solid currentColor;outline-offset:2px;border-radius:50%}
+.setting-tooltip {
+  position:fixed;z-index:20;width:max-content;max-width:min(240px,calc(100vw - 16px));
+  padding:9px 11px;border:1px solid var(--line);border-radius:6px;
+  background:var(--raised);color:var(--ink);font-size:13px;line-height:1.4;
+  pointer-events:none;
+}
 .download-help {position:relative;display:inline-flex}
 .info-button {width:30px;height:30px;padding:0;justify-content:center;border-radius:50%;font:600 14px var(--mono)}
 #starred-help {
