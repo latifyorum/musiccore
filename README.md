@@ -24,6 +24,19 @@ Use the top buttons to switch apps, or use the handoff buttons in ChordGen to po
 
 ![Musiccore workspace](docs/screenshots/workspace.png)
 
+## Instrument preview
+
+ChordGen previews use Salamander Grand Piano, RiffGen uses FreePats Clean Electric Guitar #1, and BassGen offers Swagbass electric bass and Meatbass acoustic double bass. Optional chord accompaniment uses the piano. The shared Web Audio player loads samples from the local server as needed. [Sample sources and licenses](musiccore/samples/ATTRIBUTION.md)
+
+Set `MUSICCORE_PIANO_DIR` to replace the bundled piano with your own WAV samples. Name each file after its root MIDI note, for example `36.wav` (C2), `48.wav` (C3), `60.wav` (C4) and `72.wav` (C5). Each note uses the closest available sample.
+
+```powershell
+$env:MUSICCORE_PIANO_DIR = 'C:\path\to\piano-samples'
+musiccore-workspace
+```
+
+The same setting applies when you run a single application. The apps read the samples from your machine at playback time.
+
 ## Chord text
 
 ```python
