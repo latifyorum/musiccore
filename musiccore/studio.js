@@ -143,7 +143,56 @@ const Studio = (() => {
     addEventListener("scroll", () => { tip.hidden = true; }, true);
     addEventListener("resize", () => { tip.hidden = true; });
   }
-  function init({language,change,step,play,download,stars,help={},pad=false,loop=true}) {
+  function space(event, action) {
+    if (event.code !== "Space" || event.defaultPrevented || event.altKey || event.ctrlKey ||
+        event.metaKey || event.target.isContentEditable ||
+        event.target.closest("input,select,textarea,button:not([data-preview-row]),a[href],[role=button]")) return;
+    event.preventDefault();
+    if (!event.repeat) action();
+  }
+
+  function ensemble(origin, {play, stop, together}) {
+    let current;
+    addEventListener("message", event => {
+      if (event.source !== parent || event.origin !== origin) return;
+      const data = event.data;
+      if (data?.type === "musiccore:mix-option") find("#mix-option").checked = data.checked;
+      if (data?.type === "musiccore:mix-status") {
+        find(".mix-status").textContent = data.message;
+      }
+      if (data?.type === "musiccore:preview") play();
+      if (data?.type === "musiccore:mix-stop" && current?.id === data.id) {
+        current.release?.(null);
+        current = null;
+        stop();
+      }
+      if (data?.type === "musiccore:mix-start" && current?.id === data.id) {
+        current.release?.(data.at);
+      }
+      if (data?.type !== "musiccore:mix-prepare") return;
+      current?.release?.(null);
+      const session = {id:data.id};
+      current = session;
+      const report = (type, duration) => parent.postMessage({type,id:session.id,duration},origin);
+      const sync = async (context, duration) => {
+        if (current !== session) return null;
+        const at = await new Promise(resolve => {
+          session.release = resolve;
+          report("musiccore:mix-ready", duration);
+        });
+        return at === null ? null :
+          context.currentTime + Math.max(0, (at - performance.timeOrigin - performance.now()) / 1000);
+      };
+      Promise.resolve().then(() => together(sync)).then(started => {
+        if (!started && current === session) report("musiccore:mix-unavailable");
+      }).catch(() => {
+        if (current === session) report("musiccore:mix-unavailable");
+      });
+    });
+  }
+
+  function init({language,change,step,play,stop,together,download,stars,help={},pad=false,loop=true}) {
+    let mixOrigin;
     onLanguage=change;
     lang=language==="en"?"en":"tr";
     try { lang=localStorage.getItem("musiccore.lang")||lang; } catch {}
@@ -158,6 +207,10 @@ const Studio = (() => {
       const origin=new URL(document.referrer).origin;
       if (new URL(origin).hostname===location.hostname) {
         document.body.classList.add("embedded");
+        if (together) {
+          mixOrigin=origin;
+          ensemble(origin, {play, stop, together});
+        }
         addEventListener("message",e=>{
           if(e.source!==parent||e.origin!==origin||e.data?.type!=="musiccore:language")return;
           if(["en","tr"].includes(e.data.lang)&&e.data.lang!==lang){lang=e.data.lang;translate()}
@@ -176,10 +229,17 @@ const Studio = (() => {
       const footer=find(".transport");
       footer.insertAdjacentHTML("afterbegin",`
         <button class="listen" disabled></button>
+        ${mixOrigin?'<label class="check"><input id="mix-option" type="checkbox"><span data-en="Play together">Birlikte dinle</span></label><span class="mix-status" role="status"></span>':""}
         <label class="check"><input id="loop" type="checkbox" ${loop?"checked":""}><span data-en="Loop">Döngü</span></label>
         ${pad?'<label class="check"><input id="pad" type="checkbox" checked><span data-en="Play chords">Akorları da çal</span></label>':""}
         <output id="clock">0:00</output>`);
-      find(".listen").onclick=play;
+      find(".listen").onclick=()=>{
+        if(find("#mix-option")?.checked) parent.postMessage({type:"musiccore:mix-toggle"},mixOrigin);
+        else play();
+      };
+      if (mixOrigin) find("#mix-option").onchange=event=>
+        parent.postMessage({type:"musiccore:mix-option",checked:event.target.checked},mixOrigin);
+      addEventListener("keydown", event => space(event, () => find(".listen").click()));
       if(download) find("#dl").onclick=download;
     }
     if (stars) {
@@ -200,6 +260,7 @@ const Studio = (() => {
       find("#starred-midi").onclick = downloadStars;
     }
     const transportHelp = {
+      "mix-option":["Dinle düğmesi üç modüldeki seçili varyasyonları birlikte çalar.", "Makes Play start the selected variations in all three modules."],
       loop:["Önizlemeyi bitince baştan çalar.", "Restarts the preview when it ends."],
       pad:["Önizlemeye piyano ile akor eşliği ekler.", "Adds piano chord accompaniment to the preview."],
     };
@@ -217,6 +278,7 @@ const Studio = (() => {
       fold(true);
       window.scrollTo(0,0);
     }
+    if (document.activeElement?.matches(".actions button")) find(".listen").focus({preventScroll:true});
   }
   function selection(index,count,text) {
     current = count ? favorites?.items()[index] : undefined;
@@ -245,5 +307,5 @@ const Studio = (() => {
       find("#clock").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
     },250);
   }
-  return {init,tr,selection,playing,showResults,save};
+  return {init,tr,selection,playing,showResults,save,space};
 })();
