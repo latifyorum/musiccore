@@ -99,6 +99,19 @@ h2 {font-weight:600;font-size:21px;letter-spacing:-.5px}
 #star-midi {font-size:1.2em;min-width:36px;justify-content:center}
 #star-midi[aria-pressed="true"] {color:var(--amber)}
 .starred-variation {box-shadow:inset 3px 0 var(--amber)}
+.download-help {position:relative;display:inline-flex}
+.info-button {width:30px;height:30px;padding:0;justify-content:center;border-radius:50%;font:600 14px var(--mono)}
+#starred-help {
+  display:none;position:absolute;z-index:4;right:0;bottom:100%;
+  width:min(220px,calc(100vw - 32px));padding:9px 11px;
+  border:1px solid var(--line);border-radius:6px;
+  background:var(--raised);color:var(--ink);font-size:13px;line-height:1.4;
+}
+.download-help:hover #starred-help,.download-help:focus-within #starred-help {display:block}
+@media(max-width:480px) {
+  .download-help {position:static}
+  #starred-help {right:var(--pad)}
+}
 .legend {display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}
 .legend span {display:inline-flex;align-items:center;gap:5px}
 .legend i {width:10px;height:10px;border-radius:3px}

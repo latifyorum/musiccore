@@ -61,6 +61,8 @@ const Studio = (() => {
     const bundle = find("#starred-midi");
     bundle.disabled = exporting || !starred.size;
     bundle.textContent = tr("Yıldızlı MIDI’ler", "Starred MIDI") + " (" + starred.size + ")";
+    find(".download-help button").setAttribute("aria-label",
+      tr("Yıldızlı indirme hakkında", "About starred downloads"));
     document.querySelectorAll(favorites.rows).forEach((row, i) => {
       row.classList.toggle("starred-variation", starred.has(items[i]));
     });
@@ -142,7 +144,13 @@ const Studio = (() => {
     if (stars) {
       favorites = stars;
       find(".downloads").insertAdjacentHTML("beforeend",
-        '<button type="button" id="star-midi" disabled></button><button type="button" id="starred-midi" disabled></button>');
+        `<button type="button" id="star-midi" disabled></button>
+        <button type="button" id="starred-midi" disabled></button>
+        <span class="download-help">
+          <button type="button" class="info-button" aria-describedby="starred-help">i</button>
+          <span id="starred-help" role="tooltip"
+            data-en="Open a variation and click ☆ to mark it. Download the starred variations as separate MIDI files in one ZIP.">Varyasyonu açıp ☆ ile işaretle. Yıldızlı varyasyonları ayrı MIDI dosyaları olarak tek ZIP içinde indir.</span>
+        </span>`);
       find("#star-midi").onclick = () => {
         if (starred.has(current)) starred.delete(current);
         else starred.add(current);
