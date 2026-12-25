@@ -4,10 +4,10 @@ Shared pitch/scale helpers and a strict chord-text parser for **riffgen**, **bas
 No dependencies. Python 3.9+.
 
 ```bash
-python -m pip install "musiccore @ git+https://github.com/latifyorum/musiccore.git@v0.1.0"
+python -m pip install "musiccore @ git+https://github.com/latifyorum/musiccore.git@c9a6e071eccf5928128bd3f06e15d8339c0d10fe"
 ```
 
-The three applications install this dependency automatically.
+The three applications install this same Musiccore revision automatically. It includes the shared web UI, instrument samples, and MIDI ZIP export.
 
 ## Musiccore workspace
 
@@ -21,6 +21,10 @@ musiccore-workspace
 
 The launcher opens the workspace on `http://127.0.0.1:8767/workspace`.
 Use the top buttons to switch apps, or use the handoff buttons in ChordGen to populate the RiffGen or BassGen form.
+
+- **Space** or **Play** plays or stops the selected variation. Hover over **ⓘ** or focus it with the keyboard for a setting explanation. The language switch in the header applies to all three apps.
+- To export several variations, open each one and click **☆** in the transport. **Starred MIDI** downloads the marked variations as separate MIDI files in one ZIP.
+- To hear the three parts together, generate and select a variation in each app. Check **Play together** next to **Play** and start playback. The parts start together and play once at their own tempos. This mode uses ChordGen for the chord part and disables the separate piano accompaniment in RiffGen and BassGen. Use the ChordGen handoffs to start with the same chords and tempo.
 
 ![ChordGen in Musiccore workspace](docs/screenshots/chordgen.png)
 
