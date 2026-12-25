@@ -22,6 +22,8 @@ musiccore-workspace
 The launcher opens the workspace on `http://127.0.0.1:8767/workspace`.
 Use the top buttons to switch apps, or use the handoff buttons in ChordGen to populate the RiffGen or BassGen form.
 
+![Musiccore workspace](docs/screenshots/workspace.png)
+
 ## Chord text
 
 ```python
