@@ -1,0 +1,125 @@
+// Shared chrome. Each module owns its inputs, results and playback engine.
+const Studio = (() => {
+  const icons = {
+    logo:"M2 10v4 M6 5v14 M10 8v8 M14 3v18 M18 7v10 M22 10v4",
+    chordgen:"M4 4h16v3H4z M4 11h12v3H4z M4 18h16v3H4z",
+    riffgen:"M2 16h4v-6h5V5h5v7h6", bassgen:"M3 8h18M3 13h12M3 18h16",
+    settings:"M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z",
+    make:"M10 3l2.6 6.4L19 12l-6.4 2.6L10 21l-2.6-6.4L1 12l6.4-2.6Z M19 2v6M16 5h6",
+    prev:"M15 5l-7 7 7 7", next:"M9 5l7 7-7 7", play:"M6 4l13 8-13 8z", stop:"M5 5h14v14H5z",
+    down:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+    globe:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M2 12h20 M12 2Q4 12 12 22Q20 12 12 2",
+  };
+  function icon(name) {
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 24 24");
+    svg.setAttribute("aria-hidden","true");
+    svg.setAttribute("fill",["play","stop"].includes(name)?"currentColor":"none");
+    svg.setAttribute("stroke","currentColor");
+    svg.setAttribute("stroke-width","1.8");
+    svg.setAttribute("stroke-linecap","round");
+    svg.setAttribute("stroke-linejoin","round");
+    const path=document.createElementNS(svg.namespaceURI,"path");
+    path.setAttribute("d",icons[name]);
+    svg.append(path);
+    return svg;
+  }
+  const find = selector => document.querySelector(selector);
+  let lang="tr", onLanguage, active=false, timer, started, duration;
+  const tr=(turkish,english)=>lang==="en"?english:turkish;
+  function translate() {
+    document.documentElement.lang=lang;
+    document.querySelectorAll("[data-en]").forEach(node=>{
+      node.dataset.tr ??= node.textContent;
+      node.textContent=tr(node.dataset.tr,node.dataset.en);
+    });
+    const toggle=find("#lang");
+    toggle.replaceChildren(icon("globe"),tr("EN","TR"));
+    toggle.title=tr("Switch to English","Türkçeye geç");
+    if (find(".listen")) {
+      labelPlayer();
+      find("#prev").setAttribute("aria-label",tr("Önceki varyasyon","Previous variation"));
+      find("#next").setAttribute("aria-label",tr("Sonraki varyasyon","Next variation"));
+    }
+    onLanguage?.(lang);
+  }
+  function init({language,change,step,play,download,pad=false,loop=true}) {
+    onLanguage=change;
+    lang=language==="en"?"en":"tr";
+    try { lang=localStorage.getItem("musiccore.lang")||lang; } catch {}
+    const bar=find(".context")||find(".shell header");
+    bar.insertAdjacentHTML("beforeend",'<button id="lang" type="button"></button>');
+    find("#lang").onclick=()=>{
+      lang=tr("en","tr");
+      try { localStorage.setItem("musiccore.lang",lang); } catch {}
+      translate();
+    };
+    if (window.parent!==window && document.referrer) {
+      const origin=new URL(document.referrer).origin;
+      if (new URL(origin).hostname===location.hostname) {
+        document.body.classList.add("embedded");
+        addEventListener("message",e=>{
+          if(e.source!==parent||e.origin!==origin||e.data?.type!=="musiccore:language")return;
+          if(["en","tr"].includes(e.data.lang)&&e.data.lang!==lang){lang=e.data.lang;translate()}
+        });
+      }
+    }
+    if (play) {
+      const aside=find("aside");
+      aside.insertAdjacentHTML("afterbegin",'<button type="button" class="fold" data-icon="settings" aria-expanded="true" aria-controls="settings"><span data-en="Generation settings">Üretim ayarları</span></button>');
+      find(".settings").id="settings";
+      find(".fold").onclick=()=>fold(!aside.classList.contains("folded"));
+      addEventListener("hashchange",()=>fold(false));
+      find(".intro").insertAdjacentHTML("beforeend",'<div class="selection" hidden><button id="prev" data-icon="prev"></button><output id="current"></output><button id="next" data-icon="next"></button></div>');
+      find("#prev").onclick=()=>step(-1);
+      find("#next").onclick=()=>step(1);
+      const footer=find(".transport");
+      footer.insertAdjacentHTML("afterbegin",`
+        <button class="listen" disabled></button>
+        <label class="check"><input id="loop" type="checkbox" ${loop?"checked":""}><span data-en="Loop">Döngü</span></label>
+        ${pad?'<label class="check"><input id="pad" type="checkbox" checked><span data-en="Play chords">Akorları da çal</span></label>':""}
+        <output id="clock">0:00</output>`);
+      find(".listen").onclick=play;
+      if(download) find("#dl").onclick=download;
+    }
+    document.querySelectorAll("[data-icon]").forEach(e=>e.prepend(icon(e.dataset.icon)));
+    translate();
+  }
+  function fold(collapsed){
+    find("aside").classList.toggle("folded",collapsed);
+    find(".fold").setAttribute("aria-expanded",String(!collapsed));
+  }
+  function showResults(){
+    find(".work").scrollTop=0;
+    if(find(".fold").offsetWidth){
+      fold(true);
+      window.scrollTo(0,0);
+    }
+  }
+  function selection(index,count,text) {
+    find(".selection").hidden=!count;
+    find("#current").textContent=String(index+1).padStart(2,"0")+" / "+String(count).padStart(2,"0");
+    find("#prev").disabled=index<=0;
+    find("#next").disabled=index>=count-1;
+    find(".listen").disabled=!count;
+    if (find("button#dl")) find("#dl").disabled=!count;
+    const sequence=find(".sequence");
+    if(text!==undefined)sequence.textContent=sequence.title=text;
+  }
+  function labelPlayer() {
+    find(".listen").classList.toggle("playing",active);
+    find(".listen").replaceChildren(icon(active?"stop":"play"),active?tr("Durdur","Stop"):tr("Dinle","Play"));
+  }
+  function playing(seconds=0) {
+    clearInterval(timer);
+    active=seconds>0;
+    labelPlayer();
+    started=performance.now(); duration=seconds;
+    find("#clock").textContent="0:00";
+    if(active) timer=setInterval(()=>{
+      const t=Math.floor(((performance.now()-started)/1000)%duration);
+      find("#clock").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
+    },250);
+  }
+  return {init,tr,selection,playing,showResults};
+})();
