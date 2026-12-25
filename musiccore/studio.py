@@ -1,9 +1,42 @@
 """Assets shared by the workspace and the three local web servers."""
+from base64 import b64decode
 from importlib.resources import files
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import re
+from zipfile import ZIP_DEFLATED, ZipFile
+
+
+def serve_midi_archive(handler):
+    if handler.path != "/api/starred-midi":
+        return False
+    try:
+        size = int(handler.headers.get("Content-Length", 0))
+        if not 0 < size <= 16 * 1024 * 1024:
+            raise ValueError
+        entries = json.loads(handler.rfile.read(size))
+        if not isinstance(entries, list) or not 1 <= len(entries) <= 320:
+            raise ValueError
+        archive = BytesIO()
+        names = set()
+        with ZipFile(archive, "w", ZIP_DEFLATED) as bundle:
+            for name, encoded in entries:
+                if not re.fullmatch(r"[\w#-]+\.mid", name) or name in names:
+                    raise ValueError
+                midi = b64decode(encoded, validate=True)
+                if not midi.startswith(b"MThd"):
+                    raise ValueError
+                names.add(name)
+                bundle.writestr(name, midi)
+    except (TypeError, ValueError):
+        handler._send(400, b"Invalid MIDI archive request", "text/plain")
+    else:
+        handler._send(200, archive.getvalue(), "application/zip")
+    return True
+
+
 def _piano_samples():
     directory = os.environ.get("MUSICCORE_PIANO_DIR")
     if not directory:

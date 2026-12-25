@@ -96,6 +96,9 @@ h2 {font-weight:600;font-size:21px;letter-spacing:-.5px}
 .transport output {color:var(--dim);font:13px var(--mono)}
 .downloads {margin-left:auto;flex-wrap:wrap}
 .downloads .dl {background:var(--raised)}
+#star-midi {font-size:1.2em;min-width:36px;justify-content:center}
+#star-midi[aria-pressed="true"] {color:var(--amber)}
+.starred-variation {box-shadow:inset 3px 0 var(--amber)}
 .legend {display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}
 .legend span {display:inline-flex;align-items:center;gap:5px}
 .legend i {width:10px;height:10px;border-radius:3px}

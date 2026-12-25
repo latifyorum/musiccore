@@ -42,8 +42,65 @@ const Studio = (() => {
       find("#next").setAttribute("aria-label",tr("Sonraki varyasyon","Next variation"));
     }
     onLanguage?.(lang);
+    updateStars();
   }
-  function init({language,change,step,play,download,pad=false,loop=true}) {
+  let favorites, current, exporting=false;
+  const starred = new Set();
+  function updateStars() {
+    if (!favorites) return;
+    const items = favorites.items();
+    const visible = new Set(items);
+    for (const item of starred) if (!visible.has(item)) starred.delete(item);
+    const marked = starred.has(current);
+    const star = find("#star-midi");
+    star.disabled = !visible.has(current);
+    star.setAttribute("aria-pressed", marked);
+    star.textContent = marked ? "★" : "☆";
+    star.title = tr("MIDI indirme seçimi", "Select for MIDI download");
+    star.setAttribute("aria-label", star.title);
+    const bundle = find("#starred-midi");
+    bundle.disabled = exporting || !starred.size;
+    bundle.textContent = tr("Yıldızlı MIDI’ler", "Starred MIDI") + " (" + starred.size + ")";
+    document.querySelectorAll(favorites.rows).forEach((row, i) => {
+      row.classList.toggle("starred-variation", starred.has(items[i]));
+    });
+  }
+  function save(blob, name) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  async function downloadStars() {
+    const selected = favorites.items().map((item, index) => ({item, index}))
+      .filter(({item}) => starred.has(item));
+    exporting = true;
+    updateStars();
+    try {
+      const entries = await Promise.all(selected.map(async ({item, index}) => {
+        const [name, blob] = await favorites.midi(item, index);
+        const encoded = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+        return [name, encoded];
+      }));
+      const response = await fetch("/api/starred-midi", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(entries)
+      });
+      if (!response.ok) throw new Error(response.statusText);
+      save(await response.blob(), favorites.name + "-starred-midi.zip");
+    } catch (_) {
+      favorites.error(tr("Yıldızlı MIDI’ler indirilemedi.", "Could not download starred MIDI."));
+    } finally {
+      exporting = false;
+      updateStars();
+    }
+  }
+  function init({language,change,step,play,download,stars,pad=false,loop=true}) {
     onLanguage=change;
     lang=language==="en"?"en":"tr";
     try { lang=localStorage.getItem("musiccore.lang")||lang; } catch {}
@@ -82,6 +139,17 @@ const Studio = (() => {
       find(".listen").onclick=play;
       if(download) find("#dl").onclick=download;
     }
+    if (stars) {
+      favorites = stars;
+      find(".downloads").insertAdjacentHTML("beforeend",
+        '<button type="button" id="star-midi" disabled></button><button type="button" id="starred-midi" disabled></button>');
+      find("#star-midi").onclick = () => {
+        if (starred.has(current)) starred.delete(current);
+        else starred.add(current);
+        updateStars();
+      };
+      find("#starred-midi").onclick = downloadStars;
+    }
     document.querySelectorAll("[data-icon]").forEach(e=>e.prepend(icon(e.dataset.icon)));
     translate();
   }
@@ -97,6 +165,8 @@ const Studio = (() => {
     }
   }
   function selection(index,count,text) {
+    current = count ? favorites?.items()[index] : undefined;
+    updateStars();
     find(".selection").hidden=!count;
     find("#current").textContent=String(index+1).padStart(2,"0")+" / "+String(count).padStart(2,"0");
     find("#prev").disabled=index<=0;
@@ -121,5 +191,5 @@ const Studio = (() => {
       find("#clock").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
     },250);
   }
-  return {init,tr,selection,playing,showResults};
+  return {init,tr,selection,playing,showResults,save};
 })();
