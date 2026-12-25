@@ -12,7 +12,7 @@ The three applications install this dependency automatically.
 ## Musiccore workspace
 
 Install the applications into the same virtual environment, then start the workspace.
-Use a GitHub account with access to the ChordGen repository.
+All three repositories are public. Installing from GitHub requires Git.
 
 ```bash
 python -m pip install git+https://github.com/latifyorum/riffgen.git git+https://github.com/latifyorum/bassgen.git git+https://github.com/latifyorum/chordgen.git
