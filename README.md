@@ -25,12 +25,23 @@ Use the top buttons to switch apps, or use the handoff buttons in ChordGen to po
 - **Space** or **Play** plays or stops the selected variation. Hover over **ⓘ** or focus it with the keyboard for a setting explanation. The language switch in the header applies to all three apps.
 - To export several variations, open each one and click **☆** in the transport. **Starred MIDI** downloads the marked variations as separate MIDI files in one ZIP.
 - To hear the three parts together, generate and select a variation in each app. Check **Play together** next to **Play** and start playback. The parts start together and play once at their own tempos. This mode uses ChordGen for the chord part and disables the separate piano accompaniment in RiffGen and BassGen. Use the ChordGen handoffs to start with the same chords and tempo.
+- In the piano roll, click or tap an empty cell to add a note. Drag a note to change its pitch or timing. Right-click a note to remove it, or select it and use **Delete note** or **Delete**. Edits apply to the selected variation and are included in playback and MIDI exports. Download a MIDI file to keep the edits after closing the workspace.
 
 ![ChordGen in Musiccore workspace](docs/screenshots/chordgen.png)
 
 ![RiffGen in Musiccore workspace](docs/screenshots/riffgen.png)
 
 ![BassGen in Musiccore workspace](docs/screenshots/bassgen.png)
+
+### Run from local checkouts
+
+To test changes that span Musiccore and its three modules, install the four checkouts into the same virtual environment. Run these commands from their common parent directory.
+
+```bash
+python -m pip install "mido>=1.3"
+python -m pip install --no-deps -e ./musiccore -e ./riffgen -e ./bassgen -e ./chordgen
+musiccore-workspace
+```
 
 ## Instrument preview
 

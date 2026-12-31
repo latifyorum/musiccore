@@ -98,7 +98,8 @@ def serve_asset(handler):
         else:
             handler._send(200, data, "audio/wav")
         return True
-    content_types = {"/studio.css": "text/css", "/studio.js": "text/javascript", "/piano.js": "text/javascript"}
+    content_types = {"/studio.css": "text/css", "/studio.js": "text/javascript",
+                     "/piano.js": "text/javascript", "/roll.js": "text/javascript"}
     if handler.path not in content_types:
         return False
     data = files("musiccore").joinpath(handler.path[1:]).read_bytes()

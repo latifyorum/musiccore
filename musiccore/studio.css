@@ -182,3 +182,12 @@ canvas {display:block;width:100%;min-width:0}
   .transport .check {gap:5px}
 }
 @media(max-height:420px){.transport{position:static}}
+
+.piano-roll {background:var(--panel);border-radius:6px;touch-action:none;user-select:none;cursor:crosshair}
+.piano-roll:focus-visible {outline-offset:-2px}
+.roll-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+.roll-controls button {min-height:30px;padding:3px 8px}
+.roll-status {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.roll-surface {position:relative;overflow:hidden}
+.roll-playhead {position:absolute;inset-block:0;width:2px;background:var(--ink);pointer-events:none}

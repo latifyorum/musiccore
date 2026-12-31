@@ -25,7 +25,7 @@ musiccore-workspace = "musiccore.workspace:main"
 packages = ["musiccore"]
 
 [tool.setuptools.package-data]
-musiccore = ["studio.css", "studio.js", "piano.js", "samples/*/*.flac", "samples/ATTRIBUTION.md"]
+musiccore = ["studio.css", "studio.js", "piano.js", "roll.js", "samples/*/*.flac", "samples/ATTRIBUTION.md"]
 
 [tool.setuptools.dynamic]
 version = { attr = "musiccore.__version__" }
